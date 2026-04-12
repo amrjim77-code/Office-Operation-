@@ -1,0 +1,20 @@
+name = "office-os-backend"
+main = "src/index.ts"
+compatibility_date = "2024-03-20"
+account_id = "57fdd5376b158aa815134e80e6c3be8f"
+
+# Bind to Cloudflare D1 Serverless SQL
+[[d1_databases]]
+binding = "DB"
+database_name = "office_os_db"
+database_id = "75264439-5463-4bbf-a8bf-24a3a437735b"
+
+# Bind to Cloudflare R2 Object Storage
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "office-os-receipts"
+
+# Environment Variables Configuration
+[vars]
+# JWT_SECRET: Use 'wrangler secret put JWT_SECRET' for production.
+# JWT_SECRET = "local-dev-only-secret" 
