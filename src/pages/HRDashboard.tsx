@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { API_BASE_URL } from '../api';
 
 interface Employee {
   id: number;
@@ -26,7 +27,7 @@ export const HRDashboard = () => {
 
   const fetchEmployees = async () => {
     try {
-      const res = await fetch('/api/hr/employees', {
+      const res = await fetch(`${API_BASE_URL}/api/hr/employees`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data: any = await res.json();
@@ -48,7 +49,7 @@ export const HRDashboard = () => {
     e.preventDefault();
     setSubmitError('');
     try {
-      const res = await fetch('/api/hr/employees', {
+      const res = await fetch(`${API_BASE_URL}/api/hr/employees`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { API_BASE_URL } from '../api';
 
 interface Expense {
   id: number;
@@ -28,7 +29,7 @@ export const FinanceDashboard = () => {
 
   const fetchExpenses = async () => {
     try {
-      const res = await fetch('/api/expenses', {
+      const res = await fetch(`${API_BASE_URL}/api/expenses`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data: any = await res.json();
@@ -44,7 +45,7 @@ export const FinanceDashboard = () => {
 
   const fetchLedger = async () => {
     try {
-      const res = await fetch('/api/ledger', {
+      const res = await fetch(`${API_BASE_URL}/api/ledger`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data: any = await res.json();
@@ -63,7 +64,7 @@ export const FinanceDashboard = () => {
 
   const updateExpenseStatus = async (id: number, status: string) => {
     try {
-      const res = await fetch(`/api/expenses/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/expenses/${id}`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',
@@ -152,7 +153,7 @@ export const FinanceDashboard = () => {
                        <span>{expense.category}</span> • 
                        {expense.receipt_url ? (
                          <a 
-                          href={`/api/expenses/receipt/${expense.receipt_url.split('/').pop()}`} 
+                          href={`${API_BASE_URL}/api/expenses/receipt/${expense.receipt_url.split('/').pop()}`} 
                           target="_blank" 
                           rel="noreferrer"
                           className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2"

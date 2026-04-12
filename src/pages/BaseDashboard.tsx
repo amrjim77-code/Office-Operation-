@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { API_BASE_URL } from '../api';
 
 export const BaseDashboard = () => {
   const { user, token } = useAuth();
@@ -24,7 +25,7 @@ export const BaseDashboard = () => {
         formData.append('receipt', expenseReceipt);
       }
 
-      const res = await fetch('/api/expenses', {
+      const res = await fetch(`${API_BASE_URL}/api/expenses`, {
         method: 'POST',
         headers: { 
           'Authorization': `Bearer ${token}`
@@ -57,7 +58,7 @@ export const BaseDashboard = () => {
 
     navigator.geolocation.getCurrentPosition(async (position) => {
       try {
-        const res = await fetch('/api/attendance/clock-in', {
+        const res = await fetch(`${API_BASE_URL}/api/attendance/clock-in`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
