@@ -21,12 +21,12 @@ const app = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 app.use('*', secureHeaders())
 app.use('/api/*', cors({
   origin: (origin) => {
-    if (!origin) return false;
+    if (!origin) return null;
     // Allow all subdomains of the project and localhost
     if (origin.endsWith('.office-os-e2h.pages.dev') || origin === 'https://office-os-e2h.pages.dev' || origin === 'http://localhost:5173') {
       return origin;
     }
-    return false;
+    return null;
   },
   allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type', 'Authorization'],
