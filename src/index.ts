@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { secureHeaders } from 'hono/secure-headers'
 import { jwt, sign, verify } from 'hono/jwt'
 
 type Bindings = {
@@ -17,7 +18,15 @@ type Variables = {
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>()
 
-app.use('*', cors())
+app.use('*', secureHeaders())
+app.use('/api/*', cors({
+  origin: ['https://office-os-e2h.pages.dev', 'http://localhost:5173'],
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowHeaders: ['Content-Type', 'Authorization'],
+  exposeHeaders: ['Content-Length'],
+  maxAge: 600,
+  credentials: true,
+}))
 
 app.get('/', (c) => {
   return c.html(`
@@ -145,7 +154,9 @@ app.post('/api/auth/login', async (c) => {
   try {
     const { email, password } = await c.req.json();
     
-    // Retrieve user from D1 database
+    if (!email || !password || !email.includes('@')) {
+      return c.json({ error: 'Valid email and password are required' }, 400);
+    }
     const stmt = c.env.DB.prepare('SELECT id, name, role, password_hash FROM Users WHERE email = ?');
     const user: any = await stmt.bind(email).first();
     
@@ -334,12 +345,12 @@ app.post('/api/expenses', verifyAuth, async (c) => {
     const user = c.get('user');
     const body = await c.req.parseBody();
     
-    const amount = body['amount'];
+    const amount = parseFloat(body['amount'] as string);
     const category = body['category'];
     const file = body['receipt'] as File;
     
-    if (!amount || !category) {
-      return c.json({ error: 'Amount and category required' }, 400);
+    if (isNaN(amount) || amount <= 0 || !category) {
+      return c.json({ error: 'Valid positive amount and category are required' }, 400);
     }
 
     let storageKey = null;
