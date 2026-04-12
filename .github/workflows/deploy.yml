@@ -1,0 +1,17 @@
+name: Deploy Worker
+on:
+  push:
+    branches:
+      - main
+  repository_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 57fdd5376b158aa815134e80e6c3be8f
