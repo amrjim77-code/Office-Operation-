@@ -25,6 +25,7 @@ export const FinanceDashboard = () => {
   const { token } = useAuth();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
+  const [stats, setStats] = useState({ ar: 0, ap: 0 });
   const [loading, setLoading] = useState(true);
 
   const fetchExpenses = async () => {
@@ -57,9 +58,24 @@ export const FinanceDashboard = () => {
     }
   };
 
+  const fetchStats = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/ledger/stats`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data: any = await res.json();
+      if (res.ok) {
+        setStats({ ar: data.ar, ap: data.ap });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     fetchExpenses();
     fetchLedger();
+    fetchStats();
   }, [token]);
 
   const updateExpenseStatus = async (id: number, status: string) => {
@@ -101,7 +117,7 @@ export const FinanceDashboard = () => {
           </div>
           
           <div className="text-6xl font-black text-white tracking-tight mb-6 relative z-10">
-            $124,500<span className="text-2xl text-emerald-500/40 font-bold">.00</span>
+            ${stats.ar.toLocaleString()}<span className="text-2xl text-emerald-500/40 font-bold">.00</span>
           </div>
           
           <div className="flex items-center text-sm font-bold text-emerald-400 bg-emerald-500/10 inline-flex px-4 py-1.5 rounded-full relative z-10 border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
@@ -119,7 +135,7 @@ export const FinanceDashboard = () => {
           </div>
           
           <div className="text-6xl font-black text-white tracking-tight mb-6 relative z-10">
-            $42,300<span className="text-2xl text-rose-500/40 font-bold">.00</span>
+            ${stats.ap.toLocaleString()}<span className="text-2xl text-rose-500/40 font-bold">.00</span>
           </div>
           
           <div className="flex items-center text-sm font-bold text-rose-400 bg-rose-500/10 inline-flex px-4 py-1.5 rounded-full relative z-10 border border-rose-500/20 shadow-lg shadow-rose-500/5">

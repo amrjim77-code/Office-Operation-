@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS Users (
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK(role IN ('Admin', 'Finance', 'HR', 'Base Employee')),
+    status TEXT DEFAULT 'Active' CHECK(status IN ('Pending', 'Active', 'Rejected')),
     hourly_rate REAL DEFAULT 0.0,
     start_date DATE NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -76,10 +77,7 @@ CREATE INDEX IF NOT EXISTS idx_expenses_user ON Expenses(user_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_status ON Invoices(status);
 -- Seed Data
 -- The password for all seed users is: OfficeOS2026!
-INSERT INTO Users (name, email, password_hash, role, hourly_rate, start_date) VALUES 
-('OfficeOS Admin', 'admin@officeos.com', 'e85dd9ca5e5470fb8baa2156b72d9512:3deaa04a90491441520c358633944fc66a201642ebdbb764137d60f954fc245c', 'Admin', 100.0, '2026-01-01'),
-('Finance Lead', 'finance@officeos.com', 'e85dd9ca5e5470fb8baa2156b72d9512:3deaa04a90491441520c358633944fc66a201642ebdbb764137d60f954fc245c', 'Finance', 85.0, '2026-01-05'),
-('HR Manager', 'hr@officeos.com', 'e85dd9ca5e5470fb8baa2156b72d9512:3deaa04a90491441520c358633944fc66a201642ebdbb764137d60f954fc245c', 'HR', 75.0, '2026-01-10'),
-('Base Employee', 'employee@officeos.com', 'e85dd9ca5e5470fb8baa2156b72d9512:3deaa04a90491441520c358633944fc66a201642ebdbb764137d60f954fc245c', 'Base Employee', 50.0, '2026-02-01');
+INSERT INTO Users (name, email, password_hash, role, status, hourly_rate, start_date) VALUES 
+('OfficeOS Admin', 'admin@officeos.com', 'e85dd9ca5e5470fb8baa2156b72d9512:3deaa04a90491441520c358633944fc66a201642ebdbb764137d60f954fc245c', 'Admin', 'Active', 100.0, '2026-01-01');
 
 -- The password for all seed users is: OfficeOS2026!

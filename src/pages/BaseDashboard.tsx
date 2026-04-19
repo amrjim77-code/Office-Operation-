@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../api';
 
 export const BaseDashboard = () => {
   const { user, token } = useAuth();
+  const [timesheets, setTimesheets] = useState<any[]>([]);
   const [clocking, setClocking] = useState(false);
   const [clockStatus, setClockStatus] = useState<{msg: string, isError: boolean} | null>(null);
 
@@ -12,6 +13,22 @@ export const BaseDashboard = () => {
   const [expenseReceipt, setExpenseReceipt] = useState<File | null>(null);
   const [submittingExpense, setSubmittingExpense] = useState(false);
   const [expenseStatus, setExpenseStatus] = useState<{msg: string, isError: boolean} | null>(null);
+
+  const fetchTimesheets = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/attendance`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data: any = await res.json();
+      if (res.ok) setTimesheets(data.timesheets || []);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchTimesheets();
+  }, [token]);
 
   const handleSubmitExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +93,7 @@ export const BaseDashboard = () => {
         if (!res.ok) throw new Error(data.error || 'Failed to clock in');
         
         setClockStatus({ msg: `Successfully clocked in! Distance to office: ${data.distance_meters}m 🎯`, isError: false });
+        fetchTimesheets();
       } catch (err: any) {
         setClockStatus({ msg: err.message, isError: true });
       } finally {
@@ -123,23 +141,28 @@ export const BaseDashboard = () => {
             ⏱️ Recent Timesheets
           </h3>
           <div className="space-y-3">
-            {/* Mock Data for visual structure */}
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl bg-black/20 border border-white/5 hover:bg-white/5 transition-all group">
-                <div className="mb-2 sm:mb-0">
-                  <p className="font-semibold text-slate-200">Oct 24, 2026</p>
-                  <p className="text-sm text-slate-400 mt-1">Daily shift start</p>
-                </div>
-                <div className="flex sm:flex-col items-center sm:items-end gap-3 sm:gap-1">
-                  <span className="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                    8.0 Hrs
-                  </span>
-                  <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Approved
-                  </span>
-                </div>
+            {timesheets.length === 0 ? (
+              <div className="p-10 text-center border border-dashed border-white/10 rounded-2xl text-slate-500 font-medium">
+                No recent activity recorded. Use the 📌 Clock In button to start your shift.
               </div>
-            ))}
+            ) : (
+              timesheets.map((ts) => (
+                <div key={ts.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl bg-black/20 border border-white/5 hover:bg-white/5 transition-all group">
+                  <div className="mb-2 sm:mb-0">
+                    <p className="font-semibold text-slate-200">{new Date(ts.date).toLocaleDateString()}</p>
+                    <p className="text-sm text-slate-400 mt-1">{ts.task_description}</p>
+                  </div>
+                  <div className="flex sm:flex-col items-center sm:items-end gap-3 sm:gap-1">
+                    <span className="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                      {ts.hours_worked.toFixed(1)} Hrs
+                    </span>
+                    <span className={`text-xs font-semibold flex items-center gap-1 ${ts.status === 'Approved' ? 'text-emerald-400' : ts.status === 'Rejected' ? 'text-rose-400' : 'text-amber-400'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${ts.status === 'Approved' ? 'bg-emerald-400' : ts.status === 'Rejected' ? 'bg-rose-400' : 'bg-amber-400'}`}></span> {ts.status}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 

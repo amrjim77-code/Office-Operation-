@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout } from './components/Layout';
 import { Login } from './pages/Login';
+import { Register } from './pages/Register';
 import { BaseDashboard } from './pages/BaseDashboard';
 import { FinanceDashboard } from './pages/FinanceDashboard';
 import { HRDashboard } from './pages/HRDashboard';

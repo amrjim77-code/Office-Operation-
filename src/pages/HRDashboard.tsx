@@ -14,8 +14,14 @@ interface Employee {
 export const HRDashboard = () => {
   const { token } = useAuth();
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [pendingUsers, setPendingUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [approvalModal, setApprovalModal] = useState<{ isOpen: boolean, userId: number | null, name: string }>({ isOpen: false, userId: null, name: '' });
+  
+  // Approval Form State
+  const [approvalRole, setApprovalRole] = useState('Base Employee');
+  const [approvalRate, setApprovalRate] = useState('');
   
   // Form state
   const [formName, setFormName] = useState('');
@@ -41,8 +47,23 @@ export const HRDashboard = () => {
     }
   };
 
+  const fetchPendingUsers = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/pending-users`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data: any = await res.json();
+      if (res.ok) {
+        setPendingUsers(data.users || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch pending users", err);
+    }
+  };
+
   useEffect(() => {
     fetchEmployees();
+    fetchPendingUsers();
   }, [token]);
 
   const handleAddEmployee = async (e: React.FormEvent) => {
@@ -74,6 +95,34 @@ export const HRDashboard = () => {
     }
   };
 
+  const handleApproveUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approvalModal.userId) return;
+    
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/approve-user`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          userId: approvalModal.userId,
+          role: approvalRole,
+          hourlyRate: Number(approvalRate)
+        })
+      });
+      
+      if (!res.ok) throw new Error('Approval failed');
+      
+      setApprovalModal({ isOpen: false, userId: null, name: '' });
+      fetchEmployees();
+      fetchPendingUsers();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 relative">
       <header className="flex justify-between items-end mb-10">
@@ -88,6 +137,36 @@ export const HRDashboard = () => {
           <span>+) Add Employee</span>
         </button>
       </header>
+
+      {/* Pending Requests Section */}
+      {pendingUsers.length > 0 && (
+        <div className="p-8 rounded-3xl bg-amber-500/10 border border-amber-500/20 backdrop-blur-xl animate-in slide-in-from-top-4 duration-500">
+          <h3 className="text-xl font-bold text-amber-400 mb-6 flex items-center gap-2">
+            🔔 Pending Access Requests ({pendingUsers.length})
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {pendingUsers.map(u => (
+              <div key={u.id} className="p-5 rounded-2xl bg-black/40 border border-white/5 flex flex-col justify-between group hover:border-amber-500/30 transition-all">
+                <div className="mb-4">
+                  <p className="font-bold text-white text-lg">{u.name}</p>
+                  <p className="text-sm text-slate-400">{u.email}</p>
+                  <p className="text-[10px] text-slate-500 mt-1 uppercase font-black tracking-widest">Requested {new Date(u.created_at).toLocaleDateString()}</p>
+                </div>
+                <button 
+                  onClick={() => {
+                    setApprovalModal({ isOpen: true, userId: u.id, name: u.name });
+                    setApprovalRole('Base Employee');
+                    setApprovalRate('');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-amber-500 text-black font-black text-sm hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-amber-500/10"
+                >
+                  Review & Approve
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Main Table Container */}
       <div className="p-8 rounded-3xl bg-slate-900/40 border border-white/5 backdrop-blur-xl relative overflow-hidden">
@@ -189,6 +268,61 @@ export const HRDashboard = () => {
                 <p className="text-xs text-center text-slate-500 mt-4">
                   Account will be initialized with the default secure password.
                 </p>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Overlay Modal for Approving Application */}
+      {approvalModal.isOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-amber-500/30 rounded-[2.5rem] p-10 relative shadow-2xl animate-in zoom-in-95 duration-300">
+            <h3 className="text-2xl font-black text-white mb-2">Approve Application</h3>
+            <p className="text-slate-400 mb-8 font-medium">Setting up permissions for <span className="text-amber-400">{approvalModal.name}</span></p>
+            
+            <form onSubmit={handleApproveUser} className="space-y-6">
+              <div>
+                <label className="block text-sm font-bold text-slate-300 mb-2 ml-1">Assign Role</label>
+                <select 
+                  required 
+                  value={approvalRole} 
+                  onChange={e => setApprovalRole(e.target.value)} 
+                  className="w-full px-5 py-4 rounded-2xl bg-black/40 border border-white/10 text-white focus:ring-2 focus:ring-amber-500/40 outline-none transition-all"
+                >
+                  <option value="Base Employee">Base Employee</option>
+                  <option value="HR">HR</option>
+                  <option value="Finance">Finance</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-300 mb-2 ml-1">Hourly Rate ($)</label>
+                <input 
+                  required 
+                  type="number" 
+                  step="0.01" 
+                  value={approvalRate} 
+                  onChange={e => setApprovalRate(e.target.value)} 
+                  className="w-full px-5 py-4 rounded-2xl bg-black/40 border border-white/10 text-white focus:ring-2 focus:ring-amber-500/40 outline-none transition-all" 
+                  placeholder="25.00" 
+                />
+              </div>
+              
+              <div className="flex gap-3 pt-4">
+                <button 
+                  type="button"
+                  onClick={() => setApprovalModal({ isOpen: false, userId: null, name: '' })}
+                  className="flex-1 py-4 rounded-2xl bg-white/5 text-white font-bold hover:bg-white/10 transition-all"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  className="flex-2 px-8 py-4 rounded-2xl bg-amber-500 text-black font-black shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all"
+                >
+                  Grant Access
+                </button>
               </div>
             </form>
           </div>

@@ -164,7 +164,7 @@ app.post('/api/auth/login', async (c) => {
     if (!email || !password || !email.includes('@')) {
       return c.json({ error: 'Valid email and password are required' }, 400);
     }
-    const stmt = c.env.DB.prepare('SELECT id, name, role, password_hash FROM Users WHERE email = ?');
+    const stmt = c.env.DB.prepare('SELECT id, name, role, status, password_hash FROM Users WHERE email = ?');
     const user: any = await stmt.bind(email).first();
     
     if (!user) {
@@ -176,6 +176,14 @@ app.post('/api/auth/login', async (c) => {
     
     if (!isValid) {
       return c.json({ error: 'Invalid credentials' }, 401);
+    }
+
+    // Check account status
+    if (user.status !== 'Active') {
+      if (user.status === 'Pending') {
+        return c.json({ error: 'Your account is pending approval by an administrator.' }, 403);
+      }
+      return c.json({ error: 'Your account has been rejected or deactivated.' }, 403);
     }
 
     // Generate JWT token with ID and Role
@@ -191,6 +199,38 @@ app.post('/api/auth/login', async (c) => {
       token, 
       user: { id: user.id, name: user.name, role: user.role } 
     });
+  } catch (error) {
+    return c.json({ error: 'Internal Server Error' }, 500);
+  }
+});
+
+// POST /api/auth/register (Public Registration)
+app.post('/api/auth/register', async (c) => {
+  try {
+    const { name, email, password } = await c.req.json();
+    
+    if (!name || !email || !password || !email.includes('@')) {
+      return c.json({ error: 'All fields are required and email must be valid' }, 400);
+    }
+
+    const checkStmt = c.env.DB.prepare('SELECT id FROM Users WHERE email = ?');
+    const existingUser = await checkStmt.bind(email).first();
+    if (existingUser) {
+      return c.json({ error: 'Email already registered' }, 400);
+    }
+
+    const hashedPassword = await hashPassword(password);
+    const today = new Date().toISOString().split('T')[0];
+
+    const stmt = c.env.DB.prepare(`
+      INSERT INTO Users (name, email, password_hash, role, status, hourly_rate, start_date)
+      VALUES (?, ?, ?, 'Base Employee', 'Pending', 0, ?)
+      RETURNING id, name, email
+    `);
+    
+    const result = await stmt.bind(name, email, hashedPassword, today).first();
+
+    return c.json({ success: true, user: result, message: 'Registration submitted. Awaiting admin approval.' }, 201);
   } catch (error) {
     return c.json({ error: 'Internal Server Error' }, 500);
   }
@@ -253,6 +293,18 @@ app.post('/api/attendance/clock-in', verifyAuth, requireRole(['Base Employee', '
       record: result 
     }, 201);
     
+  } catch (error) {
+    return c.json({ error: 'Internal Server Error' }, 500);
+  }
+});
+
+// GET /api/attendance (Real user timesheets)
+app.get('/api/attendance', verifyAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const stmt = c.env.DB.prepare('SELECT * FROM Timesheets WHERE user_id = ? ORDER BY date DESC, created_at DESC LIMIT 50');
+    const { results } = await stmt.all();
+    return c.json({ timesheets: results });
   } catch (error) {
     return c.json({ error: 'Internal Server Error' }, 500);
   }
@@ -461,6 +513,68 @@ app.put('/api/expenses/:id', verifyAuth, requireRole(['Admin', 'Finance']), asyn
     }
     
     return c.json({ success: true, expense: updatedExpense });
+  } catch (error) {
+    return c.json({ error: 'Internal Server Error' }, 500);
+  }
+});
+
+// ------------------------------------
+// Admin Approval & Stats Endpoints
+// ------------------------------------
+
+// GET /api/admin/pending-users
+app.get('/api/admin/pending-users', verifyAuth, requireRole(['Admin', 'HR']), async (c) => {
+  try {
+    const stmt = c.env.DB.prepare("SELECT id, name, email, role, created_at FROM Users WHERE status = 'Pending' ORDER BY created_at DESC");
+    const { results } = await stmt.all();
+    return c.json({ users: results });
+  } catch (error) {
+    return c.json({ error: 'Internal Server Error' }, 500);
+  }
+});
+
+// POST /api/admin/approve-user
+app.post('/api/admin/approve-user', verifyAuth, requireRole(['Admin', 'HR']), async (c) => {
+  try {
+    const { userId, role, hourlyRate } = await c.req.json();
+    
+    if (!userId || !role) {
+      return c.json({ error: 'User ID and Role are required' }, 400);
+    }
+
+    const stmt = c.env.DB.prepare(`
+      UPDATE Users 
+      SET role = ?, hourly_rate = ?, status = 'Active' 
+      WHERE id = ? AND status = 'Pending'
+      RETURNING id, name, email, role, status
+    `);
+    
+    const result = await stmt.bind(role, hourlyRate || 0, userId).first();
+
+    if (!result) {
+      return c.json({ error: 'User not found or already processed' }, 404);
+    }
+
+    return c.json({ success: true, user: result });
+  } catch (error) {
+    return c.json({ error: 'Internal Server Error' }, 500);
+  }
+});
+
+// GET /api/ledger/stats (Real AR/AP Summary)
+app.get('/api/ledger/stats', verifyAuth, requireRole(['Admin', 'Finance']), async (c) => {
+  try {
+    const stmt = c.env.DB.prepare(`
+      SELECT 
+        SUM(CASE WHEN type = 'AR' THEN amount ELSE 0 END) as total_ar,
+        SUM(CASE WHEN type = 'AP' THEN amount ELSE 0 END) as total_ap
+      FROM Ledger
+    `);
+    const stats: any = await stmt.first();
+    return c.json({ 
+      ar: stats?.total_ar || 0, 
+      ap: stats?.total_ap || 0 
+    });
   } catch (error) {
     return c.json({ error: 'Internal Server Error' }, 500);
   }

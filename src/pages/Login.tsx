@@ -88,13 +88,19 @@ export const Login = () => {
               required
             />
           </div>
-          <button
-            type="submit"
+          <button 
+            type="submit" 
             disabled={loading}
-            className="w-full py-4 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:pointer-events-none mt-4 text-sm tracking-wide"
+            className="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-indigo-600 text-white font-black shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:hover:scale-100"
           >
-            {loading ? 'AUTHENTICATING...' : 'SIGN IN'}
+            {loading ? 'Authenticating...' : 'Sign In'}
           </button>
+
+          <div className="text-center">
+            <Link to="/register" className="text-sm font-bold text-slate-400 hover:text-white transition-colors">
+              Don't have an account? <span className="text-indigo-400">Join OfficeOS</span>
+            </Link>
+          </div>
         </form>
       </div>
     </div>
